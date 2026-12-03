@@ -4,13 +4,152 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Shared Clipboard</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <main>
-    <h1>Shared Clipboard</h1>
-    <p id="status">Checking server...</p>
-  </main>
+  <div class="workspace">
+    <!-- Navigation rail (desktop sidebar / mobile bottom bar) -->
+    <aside class="nav-rail">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">⧉</span>
+        <span class="brand-name">Shared<br />Clipboard</span>
+      </div>
+
+      <nav class="nav-links" aria-label="Workspace navigation">
+        <button id="nav-home" type="button" class="nav-item is-active" data-target="lobby-view">
+          <span class="nav-icon" aria-hidden="true">⌂</span>
+          <span>Home</span>
+        </button>
+        <button id="nav-room" type="button" class="nav-item" data-target="room-view">
+          <span class="nav-icon" aria-hidden="true">▤</span>
+          <span>Room</span>
+        </button>
+        <button id="nav-settings" type="button" class="nav-item" data-target="settings-view">
+          <span class="nav-icon" aria-hidden="true">⚙</span>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="connection-pill">
+        <span class="status-dot"></span>
+        <span id="server-status">Checking...</span>
+      </div>
+    </aside>
+
+    <!-- Main workspace canvas -->
+    <main class="workspace-main">
+      <p id="error-banner" class="error-banner is-hidden" role="alert"></p>
+
+      <!-- View 1: Home / Workspace Landing -->
+      <section id="lobby-view" class="view-section">
+        <header class="hero">
+          <div class="hero-copy">
+            <h1 class="hero-title">Share. Sync. <span class="text-accent">Collaborate.</span></h1>
+            <p class="hero-subtitle">
+              Share text, links, snippets, and files across your devices or with a small group in a secure and temporary room.
+            </p>
+          </div>
+          <div class="hero-visual" aria-hidden="true">
+            <div class="orb-ring"></div>
+            <div class="clipboard-emblem">📋</div>
+          </div>
+        </header>
+
+        <div class="action-grid">
+          <!-- Create Room action card -->
+          <article class="action-card card-blue">
+            <div class="action-header">
+              <span class="action-badge badge-blue" aria-hidden="true">+</span>
+              <div>
+                <h2 class="card-title">Create a Room</h2>
+                <p class="card-desc">Start a new temporary clipboard and get a secret code to share.</p>
+              </div>
+            </div>
+            <button id="create-room-btn" type="button" class="btn btn-blue">Create Room →</button>
+          </article>
+
+          <!-- Join Room action card -->
+          <article class="action-card card-green">
+            <div class="action-header">
+              <span class="action-badge badge-green" aria-hidden="true">⇄</span>
+              <div>
+                <h2 class="card-title">Join a Room</h2>
+                <p class="card-desc">Enter a secret code to access another device's clipboard.</p>
+              </div>
+            </div>
+            <form id="join-form" class="inline-join">
+              <input id="room-secret" type="text" placeholder="XXXX-XXXX" maxlength="9" autocomplete="off" required />
+              <button type="submit" class="btn btn-green">Join Room →</button>
+            </form>
+          </article>
+        </div>
+
+        <footer class="trust-bar">
+          <span>🛡 Temporary rooms • Auto-expiring content • No account required</span>
+          <span id="active-identity-hint" class="muted-text">Joining as Guest</span>
+        </footer>
+      </section>
+
+      <!-- View 2: Active Room -->
+      <section id="room-view" class="view-section is-hidden">
+        <div class="card room-bar">
+          <div class="secret-group">
+            <span class="field-hint">Room Secret:</span>
+            <code id="active-secret" class="secret-code">------</code>
+          </div>
+          <button id="leave-btn" type="button" class="btn btn-secondary">Leave Room</button>
+        </div>
+
+        <form id="send-form" class="card form-stack">
+                  <div class="field">
+                    <label for="text-input">Share Content</label>
+                    <textarea id="text-input" rows="4" placeholder="Paste or type text, commands, or links to share..."></textarea>
+                  </div>
+                  <div class="composer-actions">
+                    <label for="file-input" class="btn btn-secondary file-label">
+                      📎 Attach File / Image
+                    </label>
+                    <input id="file-input" type="file" class="is-hidden" />
+                    <button type="submit" class="btn btn-blue">Send to Room</button>
+                  </div>
+                </form>
+
+        <div class="card">
+          <h2 class="card-title">Shared Items</h2>
+          <div id="items-list" class="items-list">
+            <p class="empty-state">No items shared yet.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 3: Settings / Defaults -->
+      <section id="settings-view" class="view-section is-hidden">
+        <article class="card form-stack">
+          <h2 class="card-title">Session Preferences</h2>
+          <p class="card-desc">Set your default display name and room expiry so creating or joining takes one click.</p>
+
+          <div class="field">
+            <label for="pref-nickname">Display Nickname</label>
+            <input id="pref-nickname" type="text" placeholder="e.g. Mistah Vee" />
+          </div>
+
+          <div class="field">
+            <label for="pref-expiry">Default Room Lifetime</label>
+            <select id="pref-expiry">
+              <option value="1">1 Hour</option>
+              <option value="6">6 Hours</option>
+              <option value="24" selected>24 Hours</option>
+              <option value="72">3 Days</option>
+              <option value="168">7 Days</option>
+            </select>
+          </div>
+
+          <button id="save-prefs-btn" type="button" class="btn btn-blue">Save Preferences</button>
+        </article>
+      </section>
+    </main>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>
