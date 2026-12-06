@@ -5,10 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Shared Clipboard</title>
   <link rel="stylesheet" href="styles.css" />
+  <script>
+    try {
+      const s = JSON.parse(localStorage.getItem("sc_active_session") || "null");
+      if (s && s.secret && Date.now() - s.lastActiveAt <= 300000) {
+        document.documentElement.classList.add("is-restoring");
+      }
+    } catch {}
+  </script>
 </head>
 <body>
   <div class="workspace">
-    <!-- Navigation rail (desktop sidebar / mobile bottom bar) -->
+    <!-- Navigation rail (2-tab minimalist layout; 3rd slot reserved for History later) -->
     <aside class="nav-rail">
       <div class="brand">
         <span class="brand-icon" aria-hidden="true">⧉</span>
@@ -23,10 +31,6 @@
         <button id="nav-room" type="button" class="nav-item" data-target="room-view">
           <span class="nav-icon" aria-hidden="true">▤</span>
           <span>Room</span>
-        </button>
-        <button id="nav-settings" type="button" class="nav-item" data-target="settings-view">
-          <span class="nav-icon" aria-hidden="true">⚙</span>
-          <span>Settings</span>
         </button>
       </nav>
 
@@ -56,37 +60,34 @@
         </header>
 
         <div class="action-grid">
-          <!-- Create Room action card -->
+          <!-- Create Room trigger card -->
           <article class="action-card card-blue">
             <div class="action-header">
               <span class="action-badge badge-blue" aria-hidden="true">+</span>
               <div>
                 <h2 class="card-title">Create a Room</h2>
-                <p class="card-desc">Start a new temporary clipboard and get a secret code to share.</p>
+                <p class="card-desc">Start a new temporary clipboard, pick your display name, and set how long it stays active.</p>
               </div>
             </div>
-            <button id="create-room-btn" type="button" class="btn btn-blue">Create Room →</button>
+            <button id="open-create-modal-btn" type="button" class="btn btn-blue">Create Room →</button>
           </article>
 
-          <!-- Join Room action card -->
+          <!-- Join Room trigger card -->
           <article class="action-card card-green">
             <div class="action-header">
               <span class="action-badge badge-green" aria-hidden="true">⇄</span>
               <div>
                 <h2 class="card-title">Join a Room</h2>
-                <p class="card-desc">Enter a secret code to access another device's clipboard.</p>
+                <p class="card-desc">Enter your display name and an 8-character secret code to access an existing clipboard.</p>
               </div>
             </div>
-            <form id="join-form" class="inline-join">
-              <input id="room-secret" type="text" placeholder="XXXX-XXXX" maxlength="9" autocomplete="off" required />
-              <button type="submit" class="btn btn-green">Join Room →</button>
-            </form>
+            <button id="open-join-modal-btn" type="button" class="btn btn-green">Join Room →</button>
           </article>
         </div>
 
         <footer class="trust-bar">
           <span>🛡 Temporary rooms • Auto-expiring content • No account required</span>
-          <span id="active-identity-hint" class="muted-text">Joining as Guest</span>
+          <span id="active-identity-hint" class="muted-text">Ready as Guest</span>
         </footer>
       </section>
 
@@ -95,24 +96,24 @@
         <div class="card room-bar">
           <div class="secret-group">
             <span class="field-hint">Room Secret:</span>
-            <code id="active-secret" class="secret-code">------</code>
+            <button id="copy-secret-btn" type="button" class="secret-code secret-copy-btn" title="Tap to copy room code" aria-label="Copy room secret"><code id="active-secret">------</code><span id="copy-secret-icon" class="secret-copy-icon" aria-hidden="true">⧉</span></button>
           </div>
           <button id="leave-btn" type="button" class="btn btn-secondary">Leave Room</button>
         </div>
 
         <form id="send-form" class="card form-stack">
-                  <div class="field">
-                    <label for="text-input">Share Content</label>
-                    <textarea id="text-input" rows="4" placeholder="Paste or type text, commands, or links to share..."></textarea>
-                  </div>
-                  <div class="composer-actions">
-                    <label for="file-input" class="btn btn-secondary file-label">
-                      📎 Attach File / Image
-                    </label>
-                    <input id="file-input" type="file" class="is-hidden" />
-                    <button type="submit" class="btn btn-blue">Send to Room</button>
-                  </div>
-                </form>
+          <div class="field">
+            <label for="text-input">Share Content</label>
+            <textarea id="text-input" rows="4" placeholder="Paste or type text, commands, or links to share..."></textarea>
+          </div>
+          <div class="composer-actions">
+            <label for="file-input" class="btn btn-secondary file-label">
+              📎 Attach File / Image
+            </label>
+            <input id="file-input" type="file" class="is-hidden" />
+            <button type="submit" class="btn btn-blue">Send to Room</button>
+          </div>
+        </form>
 
         <div class="card">
           <h2 class="card-title">Shared Items</h2>
@@ -121,35 +122,85 @@
           </div>
         </div>
       </section>
-
-      <!-- View 3: Settings / Defaults -->
-      <section id="settings-view" class="view-section is-hidden">
-        <article class="card form-stack">
-          <h2 class="card-title">Session Preferences</h2>
-          <p class="card-desc">Set your default display name and room expiry so creating or joining takes one click.</p>
-
-          <div class="field">
-            <label for="pref-nickname">Display Nickname</label>
-            <input id="pref-nickname" type="text" placeholder="e.g. Mistah Vee" />
-          </div>
-
-          <div class="field">
-            <label for="pref-expiry">Default Room Lifetime</label>
-            <select id="pref-expiry">
-              <option value="1">1 Hour</option>
-              <option value="6">6 Hours</option>
-              <option value="24" selected>24 Hours</option>
-              <option value="72">3 Days</option>
-              <option value="168">7 Days</option>
-            </select>
-          </div>
-
-          <button id="save-prefs-btn" type="button" class="btn btn-blue">Save Preferences</button>
-        </article>
-      </section>
     </main>
   </div>
 
+  <!-- Modal 1: Create Room Setup -->
+  <div id="create-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="create-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="create-modal-title" class="modal-title">Create a Room</h3>
+          <p class="modal-sub">Set your name and how long this room should live.</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="create-modal" aria-label="Close modal">✕</button>
+      </div>
+
+      <form id="create-form" class="modal-form">
+        <div class="field">
+          <label for="create-nickname">Display Nickname</label>
+          <input id="create-nickname" type="text" maxlength="28" placeholder="e.g. Mistah Vee" required />
+        </div>
+
+        <div class="field">
+          <label for="create-expiry">Room Lifetime</label>
+          <select id="create-expiry">
+            <option value="1">1 Hour</option>
+            <option value="6">6 Hours</option>
+            <option value="24" selected>24 Hours</option>
+            <option value="72">3 Days</option>
+            <option value="168">7 Days</option>
+          </select>
+        </div>
+
+        <div class="modal-footer">
+          <button id="create-submit-btn" type="submit" class="btn btn-blue btn-compact">Create Room →</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Join Room Setup -->
+  <div id="join-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="join-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="join-modal-title" class="modal-title">Join a Room</h3>
+          <p class="modal-sub">Enter your display name and the 8-character room code.</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="join-modal" aria-label="Close modal">✕</button>
+      </div>
+
+      <form id="join-form" class="modal-form" autocomplete="off">
+        <div class="field">
+          <label for="join-nickname">Display Nickname</label>
+          <input id="join-nickname" type="text" maxlength="28" placeholder="e.g. Mistah Vee" required />
+        </div>
+
+        <div class="field">
+          <label>Room Secret Code</label>
+          <div id="otp-grid" class="otp-grid" role="group" aria-label="8-character room code">
+            <input type="text" class="otp-box" maxlength="1" inputmode="text" autocapitalize="characters" aria-label="Character 1" />
+            <input type="text" class="otp-box" maxlength="1" inputmode="text" autocapitalize="characters" aria-label="Character 2" />
+            <input type="text" class="otp-box" maxlength="1" inputmode="text" autocapitalize="characters" aria-label="Character 3" />
+            <input type="text" class="otp-box" maxlength="1" inputmode="text" autocapitalize="characters" aria-label="Character 4" />
+            <span class="otp-sep" aria-hidden="true">-</span>
+            <input type="text" class="otp-box" maxlength="1" inputmode="text" autocapitalize="characters" aria-label="Character 5" />
+            <input type="text" class="otp-box" maxlength="1" inputmode="text" autocapitalize="characters" aria-label="Character 6" />
+            <input type="text" class="otp-box" maxlength="1" inputmode="text" autocapitalize="characters" aria-label="Character 7" />
+            <input type="text" class="otp-box" maxlength="1" inputmode="text" autocapitalize="characters" aria-label="Character 8" />
+          </div>
+          <p class="otp-hint">Paste or type all 8 characters — connects automatically</p>
+        </div>
+
+        <div class="modal-footer">
+          <button id="join-submit-btn" type="submit" class="btn btn-green btn-compact">Join Room →</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>
 </html>
